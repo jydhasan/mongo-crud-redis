@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <title>Users CRUD App</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+    th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+    input, button { padding: 8px; margin: 5px; }
+    .form { margin: 20px 0; padding: 15px; border: 1px solid #ddd; background: #f9f9f9; }
+    button { cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<h1>Users Management (CRUD) - MongoDB</h1>
+
+<div class="form">
+  <h3>Add / Update User</h3>
+  <input type="hidden" id="userId">
+  <input type="text" id="name" placeholder="Name" required>
+  <input type="email" id="email" placeholder="Email" required>
+  <button onclick="saveUser()">Save</button>
+  <button onclick="clearForm()">Cancel</button>
+</div>
+
+<table id="usersTable">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Name</th>
+      <th>Email</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+// Load all users
+async function loadUsers() {
+  try {
+    const res = await fetch("/api/users");
+    const users = await res.json();
+    
+    const tbody = document.querySelector("#usersTable tbody");
+    tbody.innerHTML = users.map(user => `
+      <tr>
+        <td>${user._id}</td>
+        <td>${user.name}</td>
+        <td>${user.email}</td>
+        <td>
+          <button onclick="editUser('${user._id}')">Edit</button>
+          <button onclick="deleteUser('${user._id}')" style="color:red">Delete</button>
+        </td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    console.error("Load error:", err);
+  }
+}
+
+// Save (Create/Update)
+async function saveUser() {
+  const id = document.getElementById("userId").value;
+  const name = document.getElementById("name").value.trim();
+  const email = document.getElementById("email").value.trim();
+
+  if (!name || !email) {
+    alert("Name and Email is required!");
+    return;
+  }
+
+  const method = id ? "PUT" : "POST";
+  const url = id ? `/api/users/${id}` : "/api/users";
+
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email })
+    });
+
+    if (res.ok) {
+      clearForm();
+      loadUsers();
+    } else {
+      alert("Something went wrong!");
+    }
+  } catch (err) {
+    console.error(err);
+    alert("Error saving user");
+  }
+}
+
+// Edit User
+async function editUser(id) {
+  try {
+    const res = await fetch(`/api/users/${id}`);
+    const user = await res.json();
+
+    document.getElementById("userId").value = user._id;
+    document.getElementById("name").value = user.name;
+    document.getElementById("email").value = user.email;
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// Delete User
+async function deleteUser(id) {
+  if (confirm("ডিলিট করতে চান?")) {
+    try {
+      await fetch(`/api/users/${id}`, { method: "DELETE" });
+      loadUsers();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+}
+
+function clearForm() {
+  document.getElementById("userId").value = "";
+  document.getElementById("name").value = "";
+  document.getElementById("email").value = "";
+}
+
+// Load data when page loads
+loadUsers();
+</script>
+
+</body>
+</html>
